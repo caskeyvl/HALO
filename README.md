@@ -1,13 +1,15 @@
 # HALO — Home Awareness & Local Observation
 
-An edge-AI guard for an apartment front door. A Raspberry Pi 5 with a Hailo-8 accelerator watches the door camera,
-recognizes **me vs. anyone else**, and (planned) combines that with a knock detector on an ESP32-S3 to decide when to
-alert my phone or talk to whoever is at the door.
+An edge-AI guard for an apartment front door. A Raspberry Pi 5 with a Hailo-8 accelerator watches the door camera and
+recognizes **me vs. anyone else**. An ESP32 with a microphone by the door hears knocks and streams visitors' speech.
+HALO decides what's happening, has an LLM write a line in its (dry, sarcastic) persona, says it out loud with Piper
+TTS, and can text my phone. Visitors can talk back and hold a short conversation.
 
 Final project for Embedded AI (CU Boulder).
 
-> **Status:** face ID on the Hailo-8, Piper TTS, sentry logic, LLM-written lines and Telegram alerts all work.
-> Knocks are simulated over HTTP until the ESP32 knock node is built.
+> **Status:** everything below runs end to end on the hardware: face ID on the Hailo-8, the ESP32 knock and voice
+> node, the sentry logic, LLM-written replies (local Qwen 3.5 9B via Ollama, or Claude), Whisper speech-to-text
+> (on a GPU server or the Pi CPU), Piper TTS over a Bluetooth speaker, and optional Telegram alerts.
 
 ---
 
@@ -196,8 +198,12 @@ curl -X POST http://<pi>:8765/knock        # knock from anywhere on the network 
 | `knock_stranger` | knock while an unknown face is in view | speaks + phone alert |
 | `knock_unseen` | knock, nobody in view | speaks + phone alert |
 | `owner_home` | your face in view for `SENTRY_OWNER_SECONDS` | greets you (phone alert only if `SENTRY_ALERT_ON_OWNER`) |
+| `conversation` | someone speaks to the knock node (`VOICE_ENABLED`) | transcribes, replies in persona (alert unless it's you) |
 
-Knocks are ignored while you're in view. Cooldowns (`SENTRY_ALERT_COOLDOWN`, `SENTRY_GREET_COOLDOWN`) stop repeats.
+Knocks are ignored while you're in view, and there are no stranger alerts until you've been out of view for
+`SENTRY_OWNER_GRACE` seconds (an "unknown" face right after you is almost always you at a bad angle). HALO ignores
+the mic, for speech and knocks, while it's talking. Cooldowns (`SENTRY_ALERT_COOLDOWN`, `SENTRY_GREET_COOLDOWN`) stop
+repeats.
 
 **The LLM is optional and swappable** (`LLM_PROVIDER` in `.env`):
 
@@ -286,6 +292,9 @@ scripts/flash_knock.sh            # the node needs the new setting baked in
 
 Measured on the Pi 5: transcription 2.0–2.7 s per sentence (`base.en`), talk → spoken reply 2.5–3.5 s with fixed
 lines. `tiny.en` is faster but less accurate. Each utterance is saved to `logs/utterances/` for debugging.
+With speech-to-text on a GPU server (below) and the local LLM, a full turn (you stop talking → HALO's reply starts)
+measured 3.1–4.1 s over 7 live exchanges: ~0.5 s end-of-speech wait, ~0.4 s transcription, ~2 s LLM, ~0.7 s TTS
+and Bluetooth.
 
 **Faster, more accurate: transcribe on a GPU.** `server/stt_server.py` runs faster-whisper on any machine with an
 NVIDIA GPU (the same box as Ollama works). With [uv](https://docs.astral.sh/uv/) it installs its own Python and CUDA
@@ -379,7 +388,7 @@ scripts/retrain.sh re-enroll your face (optionally collect more first) and resta
 server/stt_server.py  speech-to-text server for a GPU machine (faster-whisper)
 preview.py         camera preview in a browser (MJPEG over HTTP), for aiming the camera
 bench.py           Hailo-8 vs CPU benchmark → logs/bench.json
-firmware/knock_node/  ESP32-S3 knock detector (Arduino)
+firmware/knock_node/  ESP32 knock + speech node (Arduino)
 .env.example       every setting, documented — copy to .env
 say.py             synthesize a line with one or more Piper voices
 sentry.py          the full pipeline: face ID + knocks → decide → LLM → speak + alert
