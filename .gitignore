@@ -1,0 +1,13 @@
+models/
+data/
+logs/
+testimg/
+__pycache__/
+*.pyc
+samples/
+voices/
+.venv/
+out/
+.env
+firmware/knock_node/config.h
+firmware/knock_node/build/
