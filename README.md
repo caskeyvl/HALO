@@ -292,9 +292,9 @@ scripts/flash_knock.sh            # the node needs the new setting baked in
 
 Measured on the Pi 5: transcription 2.0–2.7 s per sentence (`base.en`), talk → spoken reply 2.5–3.5 s with fixed
 lines. `tiny.en` is faster but less accurate. Each utterance is saved to `logs/utterances/` for debugging.
-With speech-to-text on a GPU server (below) and the local LLM, a full turn (you stop talking → HALO's reply starts)
-measured 3.1–4.1 s over 7 live exchanges: ~0.5 s end-of-speech wait, ~0.4 s transcription, ~2 s LLM, ~0.7 s TTS
-and Bluetooth.
+With speech-to-text on a GPU server (below) and the local LLM, the Pi took 3.1–4.1 s from receiving a sentence to
+HALO's reply starting, over 7 live exchanges (~0.4 s transcription, ~2 s LLM, ~0.7 s TTS and Bluetooth). Add the
+node's end-of-speech wait (`KNOCK_SPEECH_END_MS`, 0.5 s) for the time from when you stop talking.
 
 **Faster, more accurate: transcribe on a GPU.** `server/stt_server.py` runs faster-whisper on any machine with an
 NVIDIA GPU (the same box as Ollama works). With [uv](https://docs.astral.sh/uv/) it installs its own Python and CUDA
