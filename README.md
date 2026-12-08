@@ -38,7 +38,7 @@ hailortcli fw-control identify     # → Device Architecture: HAILO8
 rpicam-hello --list-cameras        # → imx219
 
 # 3. Get the code, configure, download models + voice
-git clone <this repo> halo && cd halo
+git clone https://github.com/caskeyvl/HALO.git halo && cd halo
 cp .env.example .env               # then edit .env (see Configuration)
 ./scripts/get_models.sh            # vision models
 ./scripts/get_voices.sh            # Piper TTS + the voice set in .env
